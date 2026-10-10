@@ -9,26 +9,20 @@ use std::time::Instant;
 /// Application.
 #[derive(Debug)]
 pub struct App {
-    /// Is the application running?
     pub running: bool,
-    /// Counter.
     pub counter: u8,
-    /// Event handler.
     pub events: EventHandler,
-    /// Wheel options
     pub wheel_options: Vec<String>,
-    /// Wheel colors
     pub wheel_colors: Vec<Color>,
-    /// Current rotation angle (0.0 to 360.0)
+
     pub rotation_angle: f64,
-    /// Is the wheel spinning?
     pub is_spinning: bool,
-    /// Spin speed (degrees per tick)
     pub spin_speed: f64,
-    /// Last tick time for smooth animation
     pub last_tick: Instant,
-    /// Selected option index
     pub selected_option: Option<usize>,
+
+    pub show_legend: bool,
+    pub show_option_input_field: bool,
 }
 
 impl Default for App {
@@ -41,9 +35,9 @@ impl Default for App {
             "Option 5".to_string(),
             "Option 6".to_string(),
         ];
-        
+
         let wheel_colors = Self::generate_colors(wheel_options.len());
-        
+
         Self {
             running: true,
             counter: 0,
@@ -55,6 +49,7 @@ impl Default for App {
             spin_speed: 5.0,
             last_tick: Instant::now(),
             selected_option: None,
+            show_legend: false,
         }
     }
 }
@@ -103,6 +98,15 @@ impl App {
             KeyCode::Left => self.events.send(AppEvent::Decrement),
             KeyCode::Char(' ') => self.events.send(AppEvent::ToggleSpin),
             KeyCode::Enter => self.events.send(AppEvent::StopAndSelect),
+            KeyCode::Char('l') => {
+                self.show_legend = !self.show_legend;
+            }
+            KeyCode::Char('d') => {
+                self.delete_option();
+            }
+            KeyCode::Char('a') => {
+                self.show_option_input_field = true;
+            }
             // Other handlers you could add here.
             _ => {}
         }
@@ -117,11 +121,11 @@ impl App {
         let now = Instant::now();
         let delta = now.duration_since(self.last_tick).as_secs_f64();
         self.last_tick = now;
-        
+
         if self.is_spinning {
             self.rotation_angle += self.spin_speed * delta * 60.0; // 60 FPS normalization
             if self.rotation_angle >= 360.0 {
-                self.rotation_angle -= 360.0;
+                self.rotation_angle %= 360.0;
             }
         }
     }
@@ -153,11 +157,12 @@ impl App {
             // Calculate which option is selected based on rotation angle
             let option_count = self.wheel_options.len() as f64;
             let angle_per_option = 360.0 / option_count;
-            let selected_index = ((360.0 - self.rotation_angle) / angle_per_option) as usize % self.wheel_options.len();
+            let selected_index =
+                (self.rotation_angle / angle_per_option) as usize % self.wheel_options.len();
             self.selected_option = Some(selected_index);
         }
     }
-    
+
     fn generate_colors(count: usize) -> Vec<Color> {
         let base_colors = vec![
             Color::Red,
@@ -173,11 +178,34 @@ impl App {
             Color::LightMagenta,
             Color::LightCyan,
         ];
-        
+
         let mut colors = Vec::new();
         for i in 0..count {
             colors.push(base_colors[i % base_colors.len()]);
         }
         colors
+    }
+
+    fn delete_option(&mut self) {
+        let Some(index) = self.selected_option else {
+            return;
+        };
+
+        let option = self.wheel_options[index].to_string();
+        self.wheel_options = self
+            .wheel_options
+            .iter()
+            .filter(move |o| **o != option)
+            .cloned()
+            .collect();
+        self.selected_option = None;
+
+        self.wheel_colors = Self::generate_colors(self.wheel_options.len());
+    }
+
+    fn add_option(&mut self, option: String) {
+        self.wheel_option.add(option);
+        self.wheel_colors = Self::generate_colors(self.wheel_options.len());
+
     }
 }
