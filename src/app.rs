@@ -10,7 +10,6 @@ use std::time::Instant;
 #[derive(Debug)]
 pub struct App {
     pub running: bool,
-    pub counter: u8,
     pub events: EventHandler,
     pub wheel_options: Vec<String>,
     pub wheel_colors: Vec<Color>,
@@ -22,25 +21,25 @@ pub struct App {
     pub selected_option: Option<usize>,
 
     pub show_legend: bool,
-    pub show_option_input_field: bool,
+    pub new_option: String,
+
+    pub mode: AppMode,
+}
+
+#[derive(Debug)]
+pub enum AppMode {
+    Spin,
+    AddOption,
 }
 
 impl Default for App {
     fn default() -> Self {
-        let wheel_options = vec![
-            "Option 1".to_string(),
-            "Option 2".to_string(),
-            "Option 3".to_string(),
-            "Option 4".to_string(),
-            "Option 5".to_string(),
-            "Option 6".to_string(),
-        ];
+        let wheel_options = vec![ ];
 
         let wheel_colors = Self::generate_colors(wheel_options.len());
 
         Self {
             running: true,
-            counter: 0,
             events: EventHandler::new(),
             wheel_options,
             wheel_colors,
@@ -50,6 +49,10 @@ impl Default for App {
             last_tick: Instant::now(),
             selected_option: None,
             show_legend: false,
+
+            new_option: "".to_string(),
+
+            mode: AppMode::Spin,
         }
     }
 }
@@ -77,11 +80,12 @@ impl App {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
-                AppEvent::Increment => self.increment_counter(),
-                AppEvent::Decrement => self.decrement_counter(),
                 AppEvent::Quit => self.quit(),
                 AppEvent::ToggleSpin => self.toggle_spin(),
                 AppEvent::StopAndSelect => self.stop_and_select(),
+                AppEvent::DeleteOption => self.delete_option(),
+                AppEvent::AddOption(_) => todo!(),
+                AppEvent::ChangeMode => self.change_mode(),
             },
         }
         Ok(())
@@ -89,13 +93,18 @@ impl App {
 
     /// Handles the key events and updates the state of [`App`].
     pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
+        match self.mode {
+            AppMode::Spin => self.handle_key_event_in_spin_mode(key_event),
+            AppMode::AddOption => self.handle_key_event_in_add_input_mode(key_event),
+        }
+    }
+
+    pub fn handle_key_event_in_spin_mode(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
             KeyCode::Esc | KeyCode::Char('q') => self.events.send(AppEvent::Quit),
             KeyCode::Char('c' | 'C') if key_event.modifiers == KeyModifiers::CONTROL => {
                 self.events.send(AppEvent::Quit)
             }
-            KeyCode::Right => self.events.send(AppEvent::Increment),
-            KeyCode::Left => self.events.send(AppEvent::Decrement),
             KeyCode::Char(' ') => self.events.send(AppEvent::ToggleSpin),
             KeyCode::Enter => self.events.send(AppEvent::StopAndSelect),
             KeyCode::Char('l') => {
@@ -104,10 +113,21 @@ impl App {
             KeyCode::Char('d') => {
                 self.delete_option();
             }
-            KeyCode::Char('a') => {
-                self.show_option_input_field = true;
-            }
+            KeyCode::Char('a') => self.events.send(AppEvent::ChangeMode),
             // Other handlers you could add here.
+            _ => {}
+        }
+        Ok(())
+    }
+    pub fn handle_key_event_in_add_input_mode(
+        &mut self,
+        key_event: KeyEvent,
+    ) -> color_eyre::Result<()> {
+        match key_event.code {
+            KeyCode::Esc => self.events.send(AppEvent::ChangeMode),
+            KeyCode::Char(c) => self.add_char(c),
+            KeyCode::Backspace => self.del_last_char(),
+            KeyCode::Enter => self.add_option(),
             _ => {}
         }
         Ok(())
@@ -133,14 +153,6 @@ impl App {
     /// Set running to false to quit the application.
     pub fn quit(&mut self) {
         self.running = false;
-    }
-
-    pub fn increment_counter(&mut self) {
-        self.counter = self.counter.saturating_add(1);
-    }
-
-    pub fn decrement_counter(&mut self) {
-        self.counter = self.counter.saturating_sub(1);
     }
 
     pub fn toggle_spin(&mut self) {
@@ -203,9 +215,29 @@ impl App {
         self.wheel_colors = Self::generate_colors(self.wheel_options.len());
     }
 
-    fn add_option(&mut self, option: String) {
-        self.wheel_option.add(option);
+    fn add_option(&mut self) {
+        self.wheel_options.push(self.new_option.clone());
         self.wheel_colors = Self::generate_colors(self.wheel_options.len());
+        self.new_option = String::new();
+        self.change_mode();
+    }
 
+    fn change_mode(&mut self) {
+        match self.mode {
+            AppMode::AddOption => {
+                self.mode = AppMode::Spin;
+            }
+            AppMode::Spin => {
+                self.mode = AppMode::AddOption;
+            }
+        }
+    }
+
+    fn add_char(&mut self, c: char) {
+        self.new_option.push(c);
+    }
+
+    fn del_last_char(&mut self) {
+        self.new_option.pop();
     }
 }

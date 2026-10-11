@@ -33,16 +33,18 @@ pub enum Event {
 /// You can extend this enum with your own custom events.
 #[derive(Clone, Debug)]
 pub enum AppEvent {
-    /// Increment the counter.
-    Increment,
-    /// Decrement the counter.
-    Decrement,
     /// Quit the application.
     Quit,
     /// Toggle wheel spinning.
     ToggleSpin,
     /// Stop spinning and select current option.
     StopAndSelect,
+
+    DeleteOption,
+
+    AddOption(String),
+
+    ChangeMode,
 }
 
 /// Terminal event handler.
