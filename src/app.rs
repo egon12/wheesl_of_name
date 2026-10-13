@@ -30,6 +30,7 @@ pub struct App {
 pub enum AppMode {
     Spin,
     AddOption,
+    SelectLegend,
 }
 
 impl Default for App {
@@ -96,6 +97,7 @@ impl App {
         match self.mode {
             AppMode::Spin => self.handle_key_event_in_spin_mode(key_event),
             AppMode::AddOption => self.handle_key_event_in_add_input_mode(key_event),
+            AppMode::SelectLegend => todo!(),
         }
     }
 
@@ -229,6 +231,9 @@ impl App {
             }
             AppMode::Spin => {
                 self.mode = AppMode::AddOption;
+            }
+            AppMode::SelectLegend => {
+                self.mode = AppMode::Spin;
             }
         }
     }

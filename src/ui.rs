@@ -117,8 +117,8 @@ impl App {
                     }
 
                     // Highlight selected section
-                    let section_color = if let Some(selected) = self.selected_option {
-                        color // if selected == i { Color::White } else { color }
+                    let section_color = if let Some(_selected) = self.selected_option {
+                        color // if _selected == i { Color::White } else { color }
                     } else {
                         color
                     };
