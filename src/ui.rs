@@ -1,6 +1,6 @@
 use ratatui::{
     buffer::Buffer,
-    layout::{Alignment, Constraint, Layout, Rect},
+    layout::{Alignment, Constraint, Layout, Rect, Flex},
     style::{Color, Style, Stylize},
     symbols::Marker,
     text::{Line, Span},
@@ -28,7 +28,8 @@ impl Widget for &App {
         if self.show_legend || matches!(self.mode, AppMode::AddOption) {
             self.render_legend(chunks[1], buf);
         } else {
-            self.render_wheel_canvas(chunks[1], buf);
+            let square_area = make_square(chunks[1]);
+            self.render_wheel_canvas(square_area, buf);
         }
     }
 }
@@ -46,7 +47,7 @@ impl App {
         lines.push(Line::from(vec![
             Span::styled("Controls: ", Style::default().fg(Color::Yellow).bold()),
             Span::styled(
-                "[SPACE] Toggle Spin | [ENTER] Stop & Select | [Q] Quit | [L] Show Legend",
+                "[SPACE] Toggle Spin | [ENTER] Stop & Select | [Q] Quit | [A] Add Option | [L] Show Legend",
                 Style::default().fg(Color::White),
             ),
         ]));
@@ -244,3 +245,31 @@ impl App {
         paragraph.render(area, buf);
     }
 }
+
+fn make_square(area: Rect) -> Rect {
+    // Faktor penyesuaian font terminal (Lebar sekitar 2x lebih kecil dari Tinggi per karakter)
+    const CELL_ASPECT_RATIO: u16 = 2; 
+
+    // Hitung berapa lebar maksimum jika disesuaikan dengan tinggi area saat ini
+    let max_width_for_square = area.height * CELL_ASPECT_RATIO;
+
+    let (target_width, target_height) = if area.width >= max_width_for_square {
+        // Jika terminal cukup lebar, gunakan tinggi penuh dan sesuaikan lebarnya
+        (max_width_for_square, area.height)
+    } else {
+        // Jika terminal sempit, gunakan lebar penuh dan sesuaikan tingginya
+        (area.width, area.width / CELL_ASPECT_RATIO)
+    };
+
+    // Pusatkan area kotak baru tersebut di dalam area asal (parent)
+    let vertical_layout = Layout::vertical([Constraint::Length(target_height)])
+        .flex(Flex::Center)
+        .split(area);
+
+    let horizontal_layout = Layout::horizontal([Constraint::Length(target_width)])
+        .flex(Flex::Center)
+        .split(vertical_layout[0]);
+
+    horizontal_layout[0]
+}
+
